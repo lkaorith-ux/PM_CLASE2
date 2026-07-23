@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Proyecto Minero · Recorrido Visual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5F6FA;
+    --ink:#242433;
+    --ink-soft:#63637a;
+    --ink-faint:#9494a8;
+    --glass-border:rgba(255,255,255,0.75);
+    --radius-lg:22px;
+    --radius-md:16px;
+    --radius-sm:10px;
+    --shadow-sm: 0 4px 16px rgba(50,50,93,.08);
+    --shadow-md: 0 10px 34px rgba(50,50,93,.12);
+    --shadow-lg: 0 18px 50px rgba(50,50,93,.18);
+
+    --c-oro:#CC9633;        --c-oro-bg:#FFF1D6;        --c-oro-soft:#FFF8EA;
+    --c-litio:#249688;      --c-litio-bg:#D8F5EF;      --c-litio-soft:#EAFBF7;
+    --c-ciclo:#7C6AE0;      --c-ciclo-bg:#EAE5FC;      --c-ciclo-soft:#F4F1FE;
+    --c-econ:#D6497A;       --c-econ-bg:#FBDFE9;       --c-econ-soft:#FDEEF3;
+    --c-industria:#DD7A3E;  --c-industria-bg:#FDE6D6;  --c-industria-soft:#FEF3EA;
+    --c-recursos:#2E7FC1;   --c-recursos-bg:#DAEBFB;   --c-recursos-soft:#EDF5FD;
+    --c-formula:#9A4EA8;    --c-formula-bg:#F2E1F4;    --c-formula-soft:#F9EEFA;
+
+    --font-display:'Sora', sans-serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--font-body);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  h1,h2,h3,h4{ font-family:var(--font-display); margin:0; }
+  p{ margin:0; }
+  ::selection{ background:#d9c6ff; }
+
+  /* ---------- ambient background ---------- */
+  .bg-blobs{ position:fixed; inset:0; z-index:-1; overflow:hidden; }
+  .blob{ position:absolute; border-radius:50%; filter:blur(70px); opacity:.55; }
+  .blob1{ width:520px; height:520px; background:var(--c-oro-bg); top:-140px; left:-120px; animation:drift1 34s ease-in-out infinite; }
+  .blob2{ width:460px; height:460px; background:var(--c-recursos-bg); top:20%; right:-160px; animation:drift2 40s ease-in-out infinite; }
+  .blob3{ width:480px; height:480px; background:var(--c-ciclo-bg); bottom:-160px; left:12%; animation:drift3 38s ease-in-out infinite; }
+  .blob4{ width:420px; height:420px; background:var(--c-litio-bg); bottom:8%; right:8%; animation:drift1 44s ease-in-out infinite reverse; }
+  .blob5{ width:380px; height:380px; background:var(--c-formula-bg); top:50%; left:44%; animation:drift2 46s ease-in-out infinite reverse; }
+  @keyframes drift1{ 0%,100%{ transform:translate(0,0) scale(1);} 50%{ transform:translate(60px,40px) scale(1.08);} }
+  @keyframes drift2{ 0%,100%{ transform:translate(0,0) scale(1);} 50%{ transform:translate(-50px,60px) scale(0.95);} }
+  @keyframes drift3{ 0%,100%{ transform:translate(0,0) scale(1);} 50%{ transform:translate(40px,-50px) scale(1.05);} }
+
+  /* ---------- progress bar ---------- */
+  #progressBar{ position:fixed; top:0; left:0; height:3px; width:0%; background:linear-gradient(90deg,var(--c-oro),var(--c-litio),var(--c-ciclo),var(--c-econ),var(--c-industria),var(--c-recursos),var(--c-formula)); z-index:999; transition:width .1s linear; }
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:90;
+    display:flex; align-items:center; gap:1rem;
+    padding:.7rem 1.2rem;
+    background:rgba(245,246,250,0.75);
+    backdrop-filter:blur(14px);
+    border-bottom:1px solid rgba(255,255,255,0.6);
+  }
+  .brand{ font-family:var(--font-display); font-weight:800; font-size:1.05rem; display:flex; align-items:center; gap:.5rem; white-space:nowrap; }
+  .brand .pick{ font-size:1.2rem; }
+  .pill-nav{ display:flex; gap:.4rem; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
+  .pill-nav::-webkit-scrollbar{ display:none; }
+  .pill{
+    flex:none; font-size:.76rem; font-weight:600; padding:.42rem .8rem; border-radius:999px;
+    background:rgba(255,255,255,.6); border:1px solid rgba(255,255,255,.9); color:var(--ink-soft);
+    cursor:pointer; white-space:nowrap; transition:all .25s ease;
+  }
+  .pill:hover{ transform:translateY(-1px); }
+  .pill.active{ color:#fff; box-shadow:var(--shadow-sm); }
+  .pill[data-c="oro"].active{ background:var(--c-oro);} .pill[data-c="litio"].active{ background:var(--c-litio);}
+  .pill[data-c="ciclo"].active{ background:var(--c-ciclo);} .pill[data-c="econ"].active{ background:var(--c-econ);}
+  .pill[data-c="industria"].active{ background:var(--c-industria);} .pill[data-c="recursos"].active{ background:var(--c-recursos);}
+  .pill[data-c="formula"].active{ background:var(--c-formula);}
+
+  /* ---------- drill-core side nav (desktop signature element) ---------- */
+  .core-nav{
+    position:fixed; left:14px; top:50%; transform:translateY(-50%);
+    z-index:80; display:flex; flex-direction:column;
+    width:14px; height:min(64vh,520px); border-radius:10px; overflow:hidden;
+    box-shadow:var(--shadow-md); border:1px solid rgba(255,255,255,.8);
+  }
+  .core-seg{ flex:1; position:relative; cursor:pointer; transition:flex .35s ease, filter .25s ease; }
+  .core-seg:hover{ filter:brightness(1.08); }
+  .core-seg.active{ flex:1.9; }
+  .core-seg[data-c="oro"]{ background:var(--c-oro);} .core-seg[data-c="litio"]{ background:var(--c-litio);}
+  .core-seg[data-c="ciclo"]{ background:var(--c-ciclo);} .core-seg[data-c="econ"]{ background:var(--c-econ);}
+  .core-seg[data-c="industria"]{ background:var(--c-industria);} .core-seg[data-c="recursos"]{ background:var(--c-recursos);}
+  .core-seg[data-c="formula"]{ background:var(--c-formula);}
+  .core-tip{
+    position:absolute; left:26px; top:50%; transform:translateY(-50%) translateX(-6px);
+    background:var(--ink); color:#fff; font-size:.7rem; font-weight:600; padding:.3rem .6rem; border-radius:8px;
+    white-space:nowrap; opacity:0; pointer-events:none; transition:all .2s ease;
+  }
+  .core-seg:hover .core-tip, .core-seg.active .core-tip{ opacity:1; transform:translateY(-50%) translateX(0); }
+  .core-label{
+    position:fixed; left:34px; top:calc(50% - min(32vh,260px) - 26px);
+    font-size:.66rem; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-faint); font-weight:700;
+    writing-mode:vertical-rl; z-index:80;
+  }
+  @media (max-width:1024px){ .core-nav, .core-label{ display:none; } }
+
+  /* ---------- layout shell ---------- */
+  main{ max-width:1180px; margin:0 auto; padding:2.4rem 1.4rem 4rem; }
+  @media (min-width:1025px){ main{ padding-left:2.8rem; } }
+
+  /* ---------- hero ---------- */
+  .hero{ padding:3rem 0 2.2rem; }
+  .hero-card{
+    background:linear-gradient(150deg, rgba(255,255,255,.75), rgba(255,255,255,.35));
+    backdrop-filter:blur(18px); border:1px solid var(--glass-border);
+    border-radius:28px; padding:2.6rem 2.4rem; box-shadow:var(--shadow-lg);
+    position:relative; overflow:hidden;
+  }
+  .hero-eyebrow{ display:inline-flex; align-items:center; gap:.4rem; font-size:.75rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--c-recursos); background:var(--c-recursos-bg); padding:.35rem .8rem; border-radius:999px; margin-bottom:1rem; }
+  .hero h1{ font-size:clamp(1.9rem,4.4vw,3rem); font-weight:800; line-height:1.08; letter-spacing:-.01em; }
+  .hero h1 span{ background:linear-gradient(90deg,var(--c-oro),var(--c-econ),var(--c-recursos)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero p.lead{ margin-top:1rem; max-width:52ch; color:var(--ink-soft); font-size:1.02rem; }
+  .legend{ display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1.8rem; }
+  .legend-chip{ display:flex; align-items:center; gap:.45rem; font-size:.78rem; font-weight:600; padding:.4rem .75rem; border-radius:999px; background:rgba(255,255,255,.65); border:1px solid rgba(255,255,255,.9); }
+  .legend-dot{ width:9px; height:9px; border-radius:50%; }
+  .legend-chip[data-c="oro"] .legend-dot{ background:var(--c-oro);} .legend-chip[data-c="litio"] .legend-dot{ background:var(--c-litio);}
+  .legend-chip[data-c="ciclo"] .legend-dot{ background:var(--c-ciclo);} .legend-chip[data-c="econ"] .legend-dot{ background:var(--c-econ);}
+  .legend-chip[data-c="industria"] .legend-dot{ background:var(--c-industria);} .legend-chip[data-c="recursos"] .legend-dot{ background:var(--c-recursos);}
+  .legend-chip[data-c="formula"] .legend-dot{ background:var(--c-formula);}
+  .hero-hint{ margin-top:1.6rem; font-size:.78rem; color:var(--ink-faint); display:flex; align-items:center; gap:.4rem; }
+
+  /* ---------- module shell ---------- */
+  .module{ padding:3.4rem 0; scroll-margin-top:80px; }
+  .module[data-color="oro"]{ --accent:var(--c-oro); --accent-bg:var(--c-oro-bg); --accent-soft:var(--c-oro-soft); }
+  .module[data-color="litio"]{ --accent:var(--c-litio); --accent-bg:var(--c-litio-bg); --accent-soft:var(--c-litio-soft); }
+  .module[data-color="ciclo"]{ --accent:var(--c-ciclo); --accent-bg:var(--c-ciclo-bg); --accent-soft:var(--c-ciclo-soft); }
+  .module[data-color="econ"]{ --accent:var(--c-econ); --accent-bg:var(--c-econ-bg); --accent-soft:var(--c-econ-soft); }
+  .module[data-color="industria"]{ --accent:var(--c-industria); --accent-bg:var(--c-industria-bg); --accent-soft:var(--c-industria-soft); }
+  .module[data-color="recursos"]{ --accent:var(--c-recursos); --accent-bg:var(--c-recursos-bg); --accent-soft:var(--c-recursos-soft); }
+  .module[data-color="formula"]{ --accent:var(--c-formula); --accent-bg:var(--c-formula-bg); --accent-soft:var(--c-formula-soft); }
+
+  .module-head{ display:flex; align-items:flex-start; gap:1rem; margin-bottom:1.6rem; }
+  .module-num{
+    flex:none; width:44px; height:44px; border-radius:14px; display:flex; align-items:center; justify-content:center;
+    background:var(--accent); color:#fff; font-family:var(--font-display); font-weight:800; font-size:1.05rem;
+    box-shadow:var(--shadow-sm);
+  }
+  .module-titles .eyebrow{ font-size:.72rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .module-titles h2{ font-size:clamp(1.35rem,2.6vw,1.8rem); margin-top:.15rem; }
+  .module-titles .sub{ color:var(--ink-soft); font-size:.92rem; margin-top:.3rem; max-width:62ch; }
+
+  /* ---------- reveal animation ---------- */
+  .reveal{ opacity:0; transform:translateY(22px); transition:opacity .6s ease, transform .6s ease; }
+  .reveal.in-view{ opacity:1; transform:translateY(0); }
+  @media (prefers-reduced-motion:reduce){
+    .reveal{ opacity:1; transform:none; transition:none; }
+    .blob{ animation:none !important; }
+    html{ scroll-behavior:auto; }
+  }
+
+  /* ---------- generic card ---------- */
+  .card{
+    background:linear-gradient(160deg, rgba(255,255,255,.8), rgba(255,255,255,.42)), var(--accent-soft);
+    backdrop-filter:blur(14px);
+    border:1px solid rgba(255,255,255,.85);
+    border-top:4px solid var(--accent);
+    border-radius:var(--radius-lg);
+    padding:1.2rem 1.3rem 1.3rem;
+    box-shadow:var(--shadow-sm);
+    transition:transform .3s ease, box-shadow .3s ease;
+  }
+  .card:hover{ transform:translateY(-5px); box-shadow:var(--shadow-md); }
+  .card-top{ display:flex; align-items:center; gap:.55rem; margin-bottom:.55rem; }
+  .card-icon{ font-size:1.3rem; }
+  .card h3{ font-size:1.02rem; font-weight:700; }
+  .card .def{ color:var(--ink-soft); font-size:.87rem; margin-bottom:.65rem; }
+  .field{ display:flex; gap:.4rem; font-size:.8rem; margin-top:.4rem; align-items:flex-start; }
+  .field .tag{ flex:none; font-weight:700; font-size:.68rem; text-transform:uppercase; letter-spacing:.04em; color:var(--accent); padding-top:.1rem; }
+  .field .val{ color:var(--ink); }
+  .example-box{ margin-top:.6rem; font-size:.78rem; padding:.5rem .65rem; border-radius:10px; background:rgba(255,255,255,.6); border:1px dashed var(--accent); color:var(--ink-soft); }
+
+  .grid{ display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
+
+  /* ---------- flow diagram ---------- */
+  .flow{ display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; margin-bottom:1.6rem; }
+  .flow-chip{
+    padding:.55rem 1rem; border-radius:999px; background:var(--accent-bg); border:1.5px solid var(--accent);
+    font-weight:700; font-size:.8rem; white-space:nowrap; color:var(--ink);
+    box-shadow:var(--shadow-sm);
+  }
+  .flow-arrow{ color:var(--accent); font-size:1.3rem; font-weight:700; flex:none; }
+  @media (max-width:640px){
+    .flow{ flex-direction:column; align-items:stretch; }
+    .flow-chip{ text-align:center; }
+    .flow-arrow{ transform:rotate(90deg); align-self:center; }
+  }
+
+  /* ---------- pipeline (ciclo de vida) ---------- */
+  .pipeline{ display:flex; gap:.6rem; align-items:stretch; overflow-x:auto; padding-bottom:.4rem; }
+  .stage{
+    flex:1 1 220px; min-width:210px; background:linear-gradient(160deg, rgba(255,255,255,.85), rgba(255,255,255,.45)), var(--accent-soft);
+    border:1px solid rgba(255,255,255,.85); border-radius:var(--radius-lg); padding:1.1rem 1.15rem;
+    box-shadow:var(--shadow-sm); position:relative; transition:transform .3s ease, box-shadow .3s ease;
+  }
+  .stage:hover{ transform:translateY(-5px); box-shadow:var(--shadow-md); }
+  .stage .stage-step{ font-family:var(--font-mono); font-size:.7rem; color:var(--accent); font-weight:600; }
+  .stage h4{ font-size:1rem; margin:.3rem 0 .4rem; }
+  .stage p{ font-size:.8rem; color:var(--ink-soft); margin-bottom:.6rem; }
+  .risk-label{ font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-faint); margin-bottom:.2rem; }
+  .risk-bar{ height:7px; border-radius:6px; background:rgba(0,0,0,.06); overflow:hidden; margin-bottom:.65rem; }
+  .risk-fill{ height:100%; border-radius:6px; background:var(--accent); }
+  .fin-tag{ font-size:.72rem; color:var(--ink-soft); background:rgba(255,255,255,.7); display:inline-block; padding:.25rem .55rem; border-radius:8px; }
+  .stage-arrow{ flex:none; align-self:center; color:var(--accent); font-size:1.4rem; font-weight:700; }
+  @media (max-width:760px){ .pipeline{ flex-direction:column; } .stage-arrow{ transform:rotate(90deg); margin:-.2rem auto; } }
+
+  /* ---------- waterfall (conceptos economicos) ---------- */
+  .waterfall{ display:flex; flex-direction:column; align-items:center; gap:.15rem; max-width:520px; margin:0 auto 1.8rem; }
+  .wf-card{ width:100%; text-align:center; padding:.85rem 1rem; border-radius:16px; border:1px solid rgba(255,255,255,.85); box-shadow:var(--shadow-sm); font-weight:700; font-size:.92rem; }
+  .wf-start{ background:var(--accent); color:#fff; }
+  .wf-mid{ background:var(--accent-soft); color:var(--ink); font-weight:600; font-size:.82rem; }
+  .wf-op{ color:var(--accent); font-family:var(--font-mono); font-size:.85rem; font-weight:700; margin:.05rem 0; }
+  .wf-final{ background:linear-gradient(120deg,var(--accent),#2E7FC1); color:#fff; font-size:1rem; }
+
+  /* ---------- comparison (endogeno vs exogeno) ---------- */
+  .compare{ display:grid; grid-template-columns:1fr auto 1fr; gap:1rem; align-items:center; margin-bottom:1.6rem; }
+  .compare .vs{ font-family:var(--font-display); font-weight:800; color:var(--accent); background:var(--accent-bg); border-radius:50%; width:42px; height:42px; display:flex; align-items:center; justify-content:center; font-size:.85rem; }
+  .compare-card{ background:linear-gradient(160deg, rgba(255,255,255,.85), rgba(255,255,255,.45)), var(--accent-soft); border:1px solid rgba(255,255,255,.85); border-radius:var(--radius-lg); padding:1.1rem 1.2rem; box-shadow:var(--shadow-sm); }
+  .compare-card h4{ font-size:.95rem; display:flex; align-items:center; gap:.4rem; margin-bottom:.5rem; }
+  .compare-card ul{ margin:0; padding-left:1.1rem; font-size:.82rem; color:var(--ink-soft); display:flex; flex-direction:column; gap:.3rem; }
+  @media (max-width:640px){ .compare{ grid-template-columns:1fr; } .compare .vs{ justify-self:center; } }
+
+  /* ---------- tree diagram (recursos / reservas) ---------- */
+  .tree-wrap{
+    background:linear-gradient(160deg, rgba(255,255,255,.8), rgba(255,255,255,.4)), var(--accent-soft);
+    border:1px solid rgba(255,255,255,.85); border-radius:24px; padding:1.6rem; margin-bottom:1.8rem; box-shadow:var(--shadow-sm);
+  }
+  .tree-cols{ display:grid; grid-template-columns:1fr 1fr; gap:1.4rem; }
+  .tree-col-label{ text-align:center; font-family:var(--font-display); font-weight:700; font-size:.85rem; color:var(--accent); margin-bottom:.7rem; text-transform:uppercase; letter-spacing:.04em; }
+  .tree-node{
+    background:rgba(255,255,255,.75); border:1.5px solid var(--accent); border-radius:12px; padding:.55rem .7rem;
+    font-size:.82rem; font-weight:600; text-align:center; margin-bottom:.5rem; position:relative;
+  }
+  .tree-node small{ display:block; font-weight:500; color:var(--ink-soft); font-size:.68rem; margin-top:.15rem; }
+  .tree-link{ text-align:center; font-size:.7rem; color:var(--ink-faint); margin:-.15rem 0 .5rem; }
+  .tree-link.block{ color:#c65b5b; font-weight:700; }
+  .gate{
+    margin-top:.6rem; text-align:center; font-size:.74rem; font-weight:700; color:#fff; background:var(--accent);
+    border-radius:10px; padding:.5rem; letter-spacing:.02em;
+  }
+  @media (max-width:680px){ .tree-cols{ grid-template-columns:1fr; } }
+
+  /* ---------- formula cards ---------- */
+  .formula-box{
+    font-family:var(--font-mono); background:var(--ink); color:#fdf6ff; padding:1rem 1.1rem; border-radius:14px;
+    font-size:.92rem; overflow-x:auto; white-space:nowrap; box-shadow:var(--shadow-sm); margin:.7rem 0 .9rem;
+  }
+  .formula-box .hl{ color:#ffd97a; }
+  .var-legend{ display:flex; flex-wrap:wrap; gap:.4rem; }
+  .var-chip{ font-family:var(--font-mono); font-size:.72rem; background:var(--accent-bg); border:1px solid var(--accent); border-radius:8px; padding:.25rem .5rem; }
+
+  /* ---------- interactive simulator ---------- */
+  .sim{
+    background:linear-gradient(160deg, rgba(255,255,255,.85), rgba(255,255,255,.45)), var(--accent-soft);
+    border:1px solid rgba(255,255,255,.85); border-radius:24px; padding:1.6rem 1.7rem; box-shadow:var(--shadow-md);
+  }
+  .sim-top{ display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:.5rem; margin-bottom:.8rem; }
+  .sim-top h3{ font-size:1.05rem; }
+  .sim input[type="range"]{ width:100%; accent-color:var(--accent); height:6px; }
+  .sim-readout{ display:flex; gap:1.2rem; flex-wrap:wrap; margin:.9rem 0 1.1rem; }
+  .sim-stat{ background:rgba(255,255,255,.7); border-radius:12px; padding:.6rem .9rem; min-width:130px; }
+  .sim-stat .label{ font-size:.68rem; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-faint); font-weight:700; }
+  .sim-stat .value{ font-family:var(--font-mono); font-size:1.15rem; font-weight:700; color:var(--accent); }
+  .sim-graph{ width:100%; height:180px; }
+  .sim-note{ font-size:.78rem; color:var(--ink-soft); margin-top:.6rem; }
+
+  /* ---------- outro ---------- */
+  .outro{ padding:3rem 0 1rem; text-align:center; }
+  .outro-card{ background:linear-gradient(150deg, rgba(255,255,255,.8), rgba(255,255,255,.4)); backdrop-filter:blur(16px); border:1px solid var(--glass-border); border-radius:26px; padding:2.4rem; box-shadow:var(--shadow-lg); }
+  .outro-card .check{ font-size:2.4rem; }
+  .outro-card h2{ font-size:1.5rem; margin:.5rem 0 .5rem; }
+  .outro-card p{ color:var(--ink-soft); max-width:48ch; margin:0 auto; }
+  .recap{ display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; margin-top:1.6rem; }
+  .recap .legend-chip{ cursor:pointer; }
+
+  h2 .k{ font-weight:800; }
+</style>
+</head>
+<body>
+
+<div class="bg-blobs" aria-hidden="true">
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div class="blob blob3"></div>
+  <div class="blob blob4"></div>
+  <div class="blob blob5"></div>
+</div>
+
+<div id="progressBar"></div>
+
+<header class="topbar">
+  <div class="brand"><span class="pick">⛏️</span> Proyecto Minero</div>
+  <nav class="pill-nav" id="pillNav">
+    <button class="pill" data-c="oro" data-target="m1">1 · Oro</button>
+    <button class="pill" data-c="litio" data-target="m2">2 · Litio</button>
+    <button class="pill" data-c="ciclo" data-target="m3">3 · Ciclo</button>
+    <button class="pill" data-c="econ" data-target="m4">4 · Economía</button>
+    <button class="pill" data-c="industria" data-target="m5">5 · Industria</button>
+    <button class="pill" data-c="recursos" data-target="m6">6 · Recursos</button>
+    <button class="pill" data-c="formula" data-target="m7">7 · Fórmulas</button>
+  </nav>
+</header>
+
+<span class="core-label">Núcleo de sondaje</span>
+<nav class="core-nav" id="coreNav" aria-label="Navegación por módulos">
+  <div class="core-seg" data-c="oro" data-target="m1"><span class="core-tip">1 · Oro</span></div>
+  <div class="core-seg" data-c="litio" data-target="m2"><span class="core-tip">2 · Litio</span></div>
+  <div class="core-seg" data-c="ciclo" data-target="m3"><span class="core-tip">3 · Ciclo</span></div>
+  <div class="core-seg" data-c="econ" data-target="m4"><span class="core-tip">4 · Economía</span></div>
+  <div class="core-seg" data-c="industria" data-target="m5"><span class="core-tip">5 · Industria</span></div>
+  <div class="core-seg" data-c="recursos" data-target="m6"><span class="core-tip">6 · Recursos</span></div>
+  <div class="core-seg" data-c="formula" data-target="m7"><span class="core-tip">7 · Fórmulas</span></div>
+</nav>
+
+<main>
+
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="hero-card reveal">
+      <span class="hero-eyebrow">🧭 Recorrido interactivo</span>
+      <h1>Proyecto Minero:<br><span>de la roca a la riqueza.</span></h1>
+      <p class="lead">Explora el proyecto minero como si perforaras un núcleo de sondaje: cada capa de color es un módulo. Tarjetas cortas, diagramas y una simulación al final. Nada de párrafos largos — solo lo que necesitas recordar.</p>
+      <div class="legend">
+        <div class="legend-chip" data-c="oro"><span class="legend-dot"></span>Oro &amp; mercado</div>
+        <div class="legend-chip" data-c="litio"><span class="legend-dot"></span>Litio &amp; salmueras</div>
+        <div class="legend-chip" data-c="ciclo"><span class="legend-dot"></span>Ciclo de vida</div>
+        <div class="legend-chip" data-c="econ"><span class="legend-dot"></span>Conceptos económicos</div>
+        <div class="legend-chip" data-c="industria"><span class="legend-dot"></span>Industria minera</div>
+        <div class="legend-chip" data-c="recursos"><span class="legend-dot"></span>Recursos &amp; reservas</div>
+        <div class="legend-chip" data-c="formula"><span class="legend-dot"></span>Fórmulas clave</div>
+      </div>
+      <div class="hero-hint">👆 Usa el núcleo de sondaje a la izquierda (o los chips arriba) para saltar entre módulos.</div>
+    </div>
+  </section>
+
+  <!-- MODULE 1 — ORO -->
+  <section class="module" id="m1" data-color="oro">
+    <div class="module-head reveal">
+      <div class="module-num">1</div>
+      <div class="module-titles">
+        <div class="eyebrow">Contexto de mercado</div>
+        <h2>Desdolarización, oro y ley de corte</h2>
+        <p class="sub">Un cambio geopolítico (menos dólar, más oro) termina moviendo una variable muy técnica: la ley de corte de un yacimiento.</p>
+      </div>
+    </div>
+
+    <div class="flow reveal">
+      <div class="flow-chip">🌍 Desdolarización</div><div class="flow-arrow">→</div>
+      <div class="flow-chip">🪙 Diversificación</div><div class="flow-arrow">→</div>
+      <div class="flow-chip">📈 ↑ Demanda de oro</div><div class="flow-arrow">→</div>
+      <div class="flow-chip">💰 ↑ Precio del oro</div><div class="flow-arrow">→</div>
+      <div class="flow-chip">✂️ ↓ Ley de corte</div><div class="flow-arrow">→</div>
+      <div class="flow-chip">⛰️ ↑ Reservas</div>
+    </div>
+
+    <div class="grid">
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">🌍</span><h3>Desdolarización</h3></div>
+        <p class="def">Países reducen su dependencia del dólar como moneda de reserva.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Diversifican comprando oro y otros activos.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Dispara la demanda mundial de oro →</span></div>
+        <div class="example-box">🧩 Ej: bancos centrales cambian bonos en USD por lingotes de oro.</div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">🛡️</span><h3>Activo refugio</h3></div>
+        <p class="def">Activo que conserva o sube su valor en épocas de incertidumbre.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">El oro es el ejemplo clásico de refugio.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">← Motiva la diversificación</span></div>
+        <div class="example-box">🧩 Ej: en crisis financieras, sube la demanda de oro.</div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">🏦</span><h3>Reservas de oro</h3></div>
+        <p class="def">Oro que los bancos centrales guardan como respaldo del país.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">+225 millones de oz acumuladas desde 2008.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Resultado directo de la diversificación.</span></div>
+        <div class="example-box">🧩 Ej: China, Rusia, India y Turquía lideran las compras.</div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">✂️</span><h3>Ley de corte</h3></div>
+        <p class="def">Ley mínima para que extraer un mineral sea rentable.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Es económica, no geológica: cambia con el precio.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">↑ Precio del oro → ↓ Ley de corte → ↑ Reservas.</span></div>
+        <div class="example-box">🧩 Ej: oro a US$8.000 → minerales de baja ley se vuelven rentables.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 2 — LITIO -->
+  <section class="module" id="m2" data-color="litio">
+    <div class="module-head reveal">
+      <div class="module-num">2</div>
+      <div class="module-titles">
+        <div class="eyebrow">Contexto de mercado</div>
+        <h2>Litio, salmueras y la Estrategia Nacional</h2>
+        <p class="sub">El litio no se "excava": se bombea disuelto en agua salada, y su explotación exige aprobación ambiental.</p>
+      </div>
+    </div>
+
+    <div class="flow reveal">
+      <div class="flow-chip">🧂 Salmuera</div><div class="flow-arrow">→</div>
+      <div class="flow-chip">🪣 Extracción de salmuera</div><div class="flow-arrow">→</div>
+      <div class="flow-chip">✅ Aprobación ambiental</div><div class="flow-arrow">→</div>
+      <div class="flow-chip">🔋 Litio comercializable</div>
+    </div>
+
+    <div class="grid">
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">🧂</span><h3>Salmuera</h3></div>
+        <p class="def">Agua con alta concentración de sales; en los salares trae litio disuelto.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Es la materia prima líquida del litio.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Se bombea en la extracción de salmuera →</span></div>
+        <div class="example-box">🧩 Ej: Salar de Atacama.</div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">🪣</span><h3>Extracción de salmuera</h3></div>
+        <p class="def">Bombeo de salmuera desde pozos del salar para recuperar litio.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Primer paso operativo del negocio del litio.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Requiere aprobación ambiental previa.</span></div>
+        <div class="example-box">🧩 Ej: límite autorizado de 120 L/s en el margen este del salar.</div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">✅</span><h3>Aprobación ambiental</h3></div>
+        <p class="def">Autorización oficial para operar cumpliendo la normativa ambiental.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Condición previa obligatoria para operar.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Habilita la extracción de salmuera.</span></div>
+        <div class="example-box">🧩 Ej: NovaAndino Litio la obtuvo de forma unánime.</div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">🤝</span><h3>NovaAndino Litio</h3></div>
+        <p class="def">Alianza Codelco + SQM para explotar litio en el Salar de Atacama.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">El Estado gana participación; SQM aporta experiencia operativa.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Parte de la Estrategia Nacional del Litio.</span></div>
+        <div class="example-box">🧩 Ej: reemplaza los antiguos contratos de arrendamiento de SQM.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 3 — CICLO DE VIDA -->
+  <section class="module" id="m3" data-color="ciclo">
+    <div class="module-head reveal">
+      <div class="module-num">3</div>
+      <div class="module-titles">
+        <div class="eyebrow">Cronología del proyecto</div>
+        <h2>Ciclo de vida del proyecto minero</h2>
+        <p class="sub">Cuatro etapas secuenciales. El riesgo empieza altísimo y baja, hasta volver a subir al cerrar la mina.</p>
+      </div>
+    </div>
+
+    <div class="pipeline reveal">
+      <div class="stage">
+        <div class="stage-step">ETAPA 01</div>
+        <h4>🔎 Preinversión</h4>
+        <p>Se estudia el yacimiento: prospección, exploración, prefactibilidad y factibilidad.</p>
+        <div class="risk-label">Riesgo: muy alto</div>
+        <div class="risk-bar"><div class="risk-fill" style="width:95%"></div></div>
+        <span class="fin-tag">💵 Capital de riesgo</span>
+      </div>
+      <div class="stage-arrow">→</div>
+      <div class="stage">
+        <div class="stage-step">ETAPA 02</div>
+        <h4>🏗️ Inversión</h4>
+        <p>Se construye la mina y la infraestructura para producir.</p>
+        <div class="risk-label">Riesgo: limitado</div>
+        <div class="risk-bar"><div class="risk-fill" style="width:45%"></div></div>
+        <span class="fin-tag">🏦 Préstamos a largo plazo</span>
+      </div>
+      <div class="stage-arrow">→</div>
+      <div class="stage">
+        <div class="stage-step">ETAPA 03</div>
+        <h4>⚙️ Operación</h4>
+        <p>Se extrae y procesa el mineral para generar beneficios.</p>
+        <div class="risk-label">Riesgo: normal</div>
+        <div class="risk-bar"><div class="risk-fill" style="width:35%"></div></div>
+        <span class="fin-tag">💳 Crédito de corto plazo</span>
+      </div>
+      <div class="stage-arrow">→</div>
+      <div class="stage">
+        <div class="stage-step">ETAPA 04</div>
+        <h4>🌱 Cierre</h4>
+        <p>Se ejecuta el plan de cierre y recuperación ambiental del sitio.</p>
+        <div class="risk-label">Riesgo: alto</div>
+        <div class="risk-bar"><div class="risk-fill" style="width:80%"></div></div>
+        <span class="fin-tag">🪙 Recursos propios</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 4 — CONCEPTOS ECONOMICOS -->
+  <section class="module" id="m4" data-color="econ">
+    <div class="module-head reveal">
+      <div class="module-num">4</div>
+      <div class="module-titles">
+        <div class="eyebrow">Del recurso a la caja</div>
+        <h2>Conceptos económicos fundamentales</h2>
+        <p class="sub">El valor "in situ" nunca es la ganancia real: hay que ir restando pérdidas y costos hasta llegar al flujo de caja libre.</p>
+      </div>
+    </div>
+
+    <div class="waterfall reveal">
+      <div class="wf-card wf-start">💎 Valor "in situ"</div>
+      <div class="wf-op">− pérdidas de minería y dilución</div>
+      <div class="wf-card wf-mid">Valor en mina</div>
+      <div class="wf-op">− costos de proceso, refinación, transporte</div>
+      <div class="wf-card wf-mid">Ganancia en mina</div>
+      <div class="wf-op">− capex, gastos e impuestos</div>
+      <div class="wf-card wf-final">💰 Flujo de caja libre</div>
+    </div>
+
+    <div class="grid">
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">💎</span><h3>Valor económico "in situ"</h3></div>
+        <p class="def">Valor del yacimiento antes de ser explotado.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Depende de cantidad de mineral, ley y precio.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Punto de partida del flujo de caja.</span></div>
+        <div class="example-box">🧩 Ej: yacimiento sin explotar, valorizado según su ley de cabeza.</div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">🎯</span><h3>Ley de cabeza</h3></div>
+        <p class="def">Concentración promedio del metal que entra a la planta.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Es el dato de "entrada" al proceso.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Se usa en la fórmula del valor del mineral (Módulo 7).</span></div>
+        <div class="example-box">🧩 Ej: mineral con cabeza de 1,2% Cu.</div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">♻️</span><h3>Recuperación metalúrgica</h3></div>
+        <p class="def">Porcentaje del metal que realmente se logra recuperar.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Nunca es 100%: siempre hay pérdidas.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Reduce el valor "in situ" camino al flujo de caja.</span></div>
+        <div class="example-box">🧩 Ej: planta con 88% de recuperación.</div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">💰</span><h3>Flujo de caja libre</h3></div>
+        <p class="def">Lo que queda tras costos, inversiones e impuestos.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Si es positivo, el proyecto crea valor.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Resultado final de toda la cadena económica.</span></div>
+        <div class="example-box">🧩 Ej: se usa para comparar alternativas de un mismo proyecto.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 5 — INDUSTRIA MINERA -->
+  <section class="module" id="m5" data-color="industria">
+    <div class="module-head reveal">
+      <div class="module-num">5</div>
+      <div class="module-titles">
+        <div class="eyebrow">Rasgos del negocio</div>
+        <h2>Características de la industria minera</h2>
+        <p class="sub">Recurso no renovable + alto riesgo + factores que se pueden o no controlar.</p>
+      </div>
+    </div>
+
+    <div class="compare reveal">
+      <div class="compare-card">
+        <h4>🏭 Factores endógenos</h4>
+        <ul>
+          <li>Calidad del mineral</li>
+          <li>Reservas disponibles</li>
+          <li>Capital disponible</li>
+          <li>Tecnología empleada</li>
+        </ul>
+      </div>
+      <div class="vs">VS</div>
+      <div class="compare-card">
+        <h4>🌐 Factores exógenos</h4>
+        <ul>
+          <li>Precio de los metales</li>
+          <li>Legislación y regulación ambiental</li>
+          <li>Seguridad</li>
+          <li>Política tributaria</li>
+        </ul>
+      </div>
+    </div>
+    <p class="sub reveal" style="margin-bottom:1.4rem;">🔗 Relación: los endógenos se <strong>gestionan</strong> dentro de la empresa; los exógenos se <strong>enfrentan</strong> desde afuera.</p>
+
+    <div class="grid">
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">⛏️</span><h3>Industria extractiva</h3></div>
+        <p class="def">Extrae recursos naturales no renovables, como los minerales.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Lo que se extrae no se "repone".</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Exige uso eficiente y responsable del recurso.</span></div>
+        <div class="example-box">🧩 Ej: cobre, litio, oro.</div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">🪨</span><h3>Recursos no renovables</h3></div>
+        <p class="def">No se regeneran a la velocidad con que se extraen.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Disponibilidad limitada en el tiempo.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Base de por qué existe la ley de corte.</span></div>
+        <div class="example-box">🧩 Ej: un yacimiento de cobre se agota con la explotación.</div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">⚠️</span><h3>Alto riesgo</h3></div>
+        <p class="def">Alta incertidumbre técnica y económica.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Encontrar mineral ≠ que sea rentable.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Motiva los estudios de prefactibilidad/factibilidad.</span></div>
+        <div class="example-box">🧩 Ej: yacimiento hallado, pero no económico de explotar.</div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">🧾</span><h3>Costo C2</h3></div>
+        <p class="def">Costos no ligados directamente al nivel de producción.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Compromisos financieros y costos administrativos.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Distinto del Cash Cost C1 (costo operativo directo).</span></div>
+        <div class="example-box">🧩 Ej: gastos financieros de la compañía, no de la mina.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 6 — RECURSOS Y RESERVAS -->
+  <section class="module" id="m6" data-color="recursos">
+    <div class="module-head reveal">
+      <div class="module-num">6</div>
+      <div class="module-titles">
+        <div class="eyebrow">Clasificación técnica</div>
+        <h2>Recursos y reservas minerales</h2>
+        <p class="sub">A más exploración, más confianza geológica. Solo lo que pasa el filtro económico se convierte en reserva.</p>
+      </div>
+    </div>
+
+    <div class="tree-wrap reveal">
+      <div class="tree-cols">
+        <div>
+          <div class="tree-col-label">🪨 Recursos (confianza geológica)</div>
+          <div class="tree-node">Inferido<small>menor confianza</small></div>
+          <div class="tree-link block">✗ sin correlato directo con reservas</div>
+          <div class="tree-node">Indicado<small>confianza intermedia</small></div>
+          <div class="tree-link">— prefactibilidad →</div>
+          <div class="tree-node">Medido<small>mayor confianza</small></div>
+          <div class="tree-link">— factibilidad →</div>
+        </div>
+        <div>
+          <div class="tree-col-label">💼 Reservas (confianza económica)</div>
+          <div class="tree-node" style="opacity:.35">— sin reserva asociada —</div>
+          <div class="tree-link">&nbsp;</div>
+          <div class="tree-node">Probable<small>viabilidad con incertidumbre</small></div>
+          <div class="tree-link">&nbsp;</div>
+          <div class="tree-node">Probada<small>mayor certeza técnica y económica</small></div>
+          <div class="tree-link">&nbsp;</div>
+        </div>
+      </div>
+      <div class="gate">⚙️ Factores modificantes: mineros · metalúrgicos · económicos · ambientales · legales · sociales · gubernamentales</div>
+    </div>
+
+    <div class="grid">
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">🪨</span><h3>Recurso mineral</h3></div>
+        <p class="def">Cantidad total de mineral identificada en un yacimiento.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">No garantiza que pueda explotarse de forma rentable.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Puede o no convertirse en reserva.</span></div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">💼</span><h3>Reserva mineral</h3></div>
+        <p class="def">Parte del recurso explotable económica y técnicamente.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Toda reserva viene de un recurso; no al revés.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Se define tras aplicar los factores modificantes.</span></div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">1️⃣</span><h3>Recurso inferido</h3></div>
+        <p class="def">Menor nivel de confianza geológica.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Existencia conocida, información aún limitada.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">No pasa directo a reserva.</span></div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">2️⃣</span><h3>Recurso indicado</h3></div>
+        <p class="def">Confianza intermedia; datos suficientes para estimar el yacimiento.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Puede escalar a reserva probable.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Asociado a estudio de prefactibilidad.</span></div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">3️⃣</span><h3>Recurso medido</h3></div>
+        <p class="def">Mayor confianza geológica, con exploración detallada.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Puede escalar a reserva probada.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Asociado a estudio de factibilidad.</span></div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">🅿️</span><h3>Reserva probable</h3></div>
+        <p class="def">Viabilidad económica demostrada, con mayor incertidumbre.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Nivel de confianza intermedio.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Viene de un recurso indicado o medido.</span></div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">✅</span><h3>Reserva probada</h3></div>
+        <p class="def">Cantidad y calidad demostradas con alto nivel de confianza.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Máxima certeza de todo el sistema.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Requiere estudio de factibilidad.</span></div>
+      </div>
+      <div class="card reveal">
+        <div class="card-top"><span class="card-icon">⚙️</span><h3>Factores modificantes</h3></div>
+        <p class="def">Filtros mineros, económicos, legales, sociales y ambientales.</p>
+        <div class="field"><span class="tag">Clave</span><span class="val">Deciden si un recurso pasa a ser reserva.</span></div>
+        <div class="field"><span class="tag">Relación</span><span class="val">Es la "puerta" entre recursos y reservas.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 7 — FORMULAS + SIMULADOR -->
+  <section class="module" id="m7" data-color="formula">
+    <div class="module-head reveal">
+      <div class="module-num">7</div>
+      <div class="module-titles">
+        <div class="eyebrow">Números que definen el negocio</div>
+        <h2>Fórmulas clave y su relación con el precio</h2>
+        <p class="sub">Dos fórmulas resumen todo lo anterior. Muévelas tú mismo en el simulador.</p>
+      </div>
+    </div>
+
+    <div class="grid reveal" style="margin-bottom:1.6rem;">
+      <div class="card" style="grid-column:span 1;">
+        <div class="card-top"><span class="card-icon">💠</span><h3>Valor del mineral</h3></div>
+        <div class="formula-box">V = ((<span class="hl">Ley</span> × <span class="hl">Precio</span> × <span class="hl">Recup.</span>) − <span class="hl">Costos</span>) × <span class="hl">Qm</span></div>
+        <div class="var-legend">
+          <span class="var-chip">V = ventas US$</span>
+          <span class="var-chip">Ley = ley del mineral</span>
+          <span class="var-chip">Precio = precio del metal</span>
+          <span class="var-chip">Recup. = recuperación metalúrgica</span>
+          <span class="var-chip">Costos = maquila, pérdidas, penalidades</span>
+          <span class="var-chip">Qm = mineral vendido (TM)</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-top"><span class="card-icon">⚖️</span><h3>Ley de corte (punto de equilibrio)</h3></div>
+        <div class="formula-box">Ley mín. = <span class="hl">Costos</span> ÷ (<span class="hl">Precio</span> × <span class="hl">Recup.</span> − <span class="hl">Maquila</span>)</div>
+        <div class="var-legend">
+          <span class="var-chip">Ingresos = Egresos</span>
+          <span class="var-chip">Ley &lt; corte → pérdida</span>
+          <span class="var-chip">Ley &gt; corte → utilidad</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sim reveal">
+      <div class="sim-top">
+        <h3>🎛️ Simulador: precio del metal → ley de corte → reservas</h3>
+      </div>
+      <label for="priceRange" style="font-size:.8rem; color:var(--ink-soft); font-weight:600;">Precio del metal (US$/unidad)</label>
+      <input type="range" id="priceRange" min="20" max="100" value="50" step="1" />
+      <div class="sim-readout">
+        <div class="sim-stat"><div class="label">Precio</div><div class="value" id="priceVal">$50</div></div>
+        <div class="sim-stat"><div class="label">Ley de corte</div><div class="value" id="cutoffVal">—</div></div>
+        <div class="sim-stat"><div class="label">Reservas</div><div class="value" id="reservesVal">—</div></div>
+      </div>
+      <svg class="sim-graph" id="simGraph" viewBox="0 0 600 180" preserveAspectRatio="none">
+        <line x1="40" y1="10" x2="40" y2="160" stroke="#cfcfe0" stroke-width="1"/>
+        <line x1="40" y1="160" x2="590" y2="160" stroke="#cfcfe0" stroke-width="1"/>
+        <path id="curvePath" d="" fill="none" stroke="var(--accent)" stroke-width="2.5" />
+        <rect id="reserveArea" x="0" y="0" width="0" height="0" fill="var(--accent)" opacity="0.16"/>
+        <line id="cutoffLine" x1="40" y1="0" x2="590" y2="0" stroke="#c65b5b" stroke-width="1.5" stroke-dasharray="5,4"/>
+        <circle id="priceMarker" cx="0" cy="0" r="6" fill="var(--accent)" stroke="#fff" stroke-width="2"/>
+        <text x="46" y="24" font-size="10" fill="#9494a8" font-family="JetBrains Mono">Tn mineral</text>
+        <text x="500" y="174" font-size="10" fill="#9494a8" font-family="JetBrains Mono">Precio →</text>
+      </svg>
+      <p class="sim-note">📌 A mayor precio, la ley de corte (línea roja) baja y el área de reservas explotables (sombreada) crece — igual que el gráfico "Ley de corte vs Tonelaje" del documento.</p>
+    </div>
+  </section>
+
+  <!-- OUTRO -->
+  <section class="outro">
+    <div class="outro-card reveal">
+      <div class="check">🏁</div>
+      <h2>Recorriste todo el núcleo de sondaje.</h2>
+      <p>Ya viste el mercado, el ciclo de vida, la economía, la industria, la clasificación de recursos/reservas y las fórmulas. Vuelve a cualquier capa cuando la necesites repasar.</p>
+      <div class="recap">
+        <div class="legend-chip" data-c="oro" data-target="m1"><span class="legend-dot"></span>Oro</div>
+        <div class="legend-chip" data-c="litio" data-target="m2"><span class="legend-dot"></span>Litio</div>
+        <div class="legend-chip" data-c="ciclo" data-target="m3"><span class="legend-dot"></span>Ciclo</div>
+        <div class="legend-chip" data-c="econ" data-target="m4"><span class="legend-dot"></span>Economía</div>
+        <div class="legend-chip" data-c="industria" data-target="m5"><span class="legend-dot"></span>Industria</div>
+        <div class="legend-chip" data-c="recursos" data-target="m6"><span class="legend-dot"></span>Recursos</div>
+        <div class="legend-chip" data-c="formula" data-target="m7"><span class="legend-dot"></span>Fórmulas</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  // ---------- smooth-scroll navigation (pills, core-nav, recap chips) ----------
+  function goTo(id){
+    const el = document.getElementById(id);
+    if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+  document.querySelectorAll('[data-target]').forEach(el=>{
+    el.addEventListener('click', ()=> goTo(el.getAttribute('data-target')));
+  });
+
+  // ---------- progress bar ----------
+  const progressBar = document.getElementById('progressBar');
+  function updateProgress(){
+    const h = document.documentElement;
+    const scrolled = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100;
+    progressBar.style.width = (isFinite(scrolled) ? scrolled : 0) + '%';
+  }
+  document.addEventListener('scroll', updateProgress, {passive:true});
+  updateProgress();
+
+  // ---------- scrollspy ----------
+  const modules = document.querySelectorAll('.module');
+  const pills = document.querySelectorAll('.pill');
+  const coreSegs = document.querySelectorAll('.core-seg');
+  const spy = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        const id = entry.target.id;
+        pills.forEach(p=> p.classList.toggle('active', p.dataset.target === id));
+        coreSegs.forEach(s=> s.classList.toggle('active', s.dataset.target === id));
+      }
+    });
+  }, {rootMargin:'-40% 0px -50% 0px', threshold:0});
+  modules.forEach(m=> spy.observe(m));
+
+  // ---------- reveal on scroll ----------
+  const revealEls = document.querySelectorAll('.reveal');
+  const revealObs = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        entry.target.classList.add('in-view');
+        revealObs.unobserve(entry.target);
+      }
+    });
+  }, {threshold:0.12});
+  revealEls.forEach(el=> revealObs.observe(el));
+
+  // ---------- simulator: price -> ley de corte -> reservas ----------
+  const priceRange = document.getElementById('priceRange');
+  const priceVal = document.getElementById('priceVal');
+  const cutoffVal = document.getElementById('cutoffVal');
+  const reservesVal = document.getElementById('reservesVal');
+  const curvePath = document.getElementById('curvePath');
+  const reserveArea = document.getElementById('reserveArea');
+  const cutoffLine = document.getElementById('cutoffLine');
+  const priceMarker = document.getElementById('priceMarker');
+
+  const COST = 900;      // constante arbitraria de costos (unidades de ejemplo)
+  const RECOVERY = 0.85; // recuperación metalúrgica
+  const MAQUILA = 3;     // costo de maquila
+
+  // dibuja curva hiperbólica de referencia (Recursos mineralizados) en coords SVG
+  const X0=40, X1=590, Y0=10, Y1=160;
+  function curveY(px){ // px entre 20 y 100 -> genera curva descendente tipo ley de corte vs precio
+    const t = (px-20)/(100-20);
+    return Y1 - (Y1-Y0) * Math.pow(t, 0.55);
+  }
+  let d = 'M ' + X0 + ' ' + curveY(20);
+  for(let p=20;p<=100;p+=2){
+    const x = X0 + (X1-X0)*((p-20)/(100-20));
+    d += ' L ' + x.toFixed(1) + ' ' + curveY(p).toFixed(1);
+  }
+  curvePath.setAttribute('d', d);
+
+  function render(){
+    const price = parseInt(priceRange.value,10);
+    const cutoff = COST / (price*RECOVERY - MAQUILA);
+    priceVal.textContent = '$' + price;
+    cutoffVal.textContent = cutoff.toFixed(2) + '%';
+
+    const t = (price-20)/(100-20);
+    const reservesPct = Math.round(20 + t*70); // solo ilustrativo
+    reservesVal.textContent = reservesPct + '%';
+    reservesVal.parentElement.querySelector('.value');
+
+    const x = X0 + (X1-X0)*t;
+    const y = curveY(price);
+    priceMarker.setAttribute('cx', x);
+    priceMarker.setAttribute('cy', y);
+
+    cutoffLine.setAttribute('y1', y); cutoffLine.setAttribute('y2', y);
+
+    reserveArea.setAttribute('x', x);
+    reserveArea.setAttribute('y', Y0);
+    reserveArea.setAttribute('width', Math.max(0, X1-x));
+    reserveArea.setAttribute('height', Y1-Y0);
+  }
+  priceRange.addEventListener('input', render);
+  render();
+</script>
+
+</body>
+</html>
